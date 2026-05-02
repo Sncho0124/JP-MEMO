@@ -476,7 +476,10 @@ export default function StudyScreen() {
     if (finished) {
         return (
             <SafeAreaView style={styles.safeArea}>
-                <View style={styles.container}>
+                <ScrollView
+                    contentContainerStyle={styles.scrollContent}
+                    keyboardShouldPersistTaps="handled"
+                >
                     <Text style={styles.pageTitle}>今天这篇已经完成</Text>
                     <Text style={styles.pageSubtitle}>
                         你已经完成了整篇短文的句子记忆训练。
@@ -489,7 +492,7 @@ export default function StudyScreen() {
                     <Pressable style={styles.primaryButton} onPress={restartArticle}>
                         <Text style={styles.primaryButtonText}>再来一遍</Text>
                     </Pressable>
-                </View>
+                </ScrollView>
             </SafeAreaView>
         );
     }
@@ -527,6 +530,8 @@ export default function StudyScreen() {
                                         <Pressable
                                             style={styles.iconButton}
                                             onPress={() => void toggleSentenceSpeech()}
+                                            accessibilityRole="button"
+                                            accessibilityLabel={isSentenceSpeaking ? '暂停朗读本句' : '朗读本句'}
                                         >
                                             <Ionicons
                                                 name={isSentenceSpeaking ? 'pause' : 'volume-medium'}

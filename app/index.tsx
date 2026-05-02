@@ -29,8 +29,13 @@ export default function HomeScreen() {
                 </View>
 
                 <Pressable
-                    style={styles.card}
+                    style={({ pressed }) => [
+                        styles.card,
+                        pressed && styles.cardPressed,
+                    ]}
                     onPress={() => router.push(`/article?articleId=${article.id}`)}
+                    accessibilityRole="button"
+                    accessibilityLabel="打开今天文章"
                 >
                     <Text style={styles.cardLabel}>今日内容</Text>
                     <Text style={styles.cardTitle}>{article.title}</Text>
@@ -83,6 +88,10 @@ const styles = StyleSheet.create({
         padding: 20,
         marginBottom: 16,
         backgroundColor: '#ffffff',
+    },
+    cardPressed: {
+        borderColor: '#d0d0d0',
+        backgroundColor: '#fafafa',
     },
     cardLabel: {
         fontSize: 13,

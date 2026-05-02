@@ -80,6 +80,8 @@ export default function ArticleScreen() {
                             <Pressable
                                 style={styles.iconButton}
                                 onPress={() => void toggleArticleSpeech()}
+                                accessibilityRole="button"
+                                accessibilityLabel={isArticleSpeaking ? '暂停朗读整篇' : '朗读整篇文章'}
                             >
                                 <Ionicons
                                     name={isArticleSpeaking ? 'pause' : 'volume-medium'}

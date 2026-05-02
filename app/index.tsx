@@ -3,11 +3,12 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 
-import { day1Article } from '../src/data/day1Article';
+import { getTodayArticle } from '../src/content/articles';
 import { getProgressSummary } from '../src/utils/storage';
 
 export default function HomeScreen() {
     const router = useRouter();
+    const article = getTodayArticle();
     const [completedCount, setCompletedCount] = useState(0);
 
     useEffect(() => {
@@ -27,12 +28,15 @@ export default function HomeScreen() {
                     <Text style={styles.subtitle}>先看整篇，再逐句过关。</Text>
                 </View>
 
-                <View style={styles.card}>
+                <Pressable
+                    style={styles.card}
+                    onPress={() => router.push(`/article?articleId=${article.id}`)}
+                >
                     <Text style={styles.cardLabel}>今日内容</Text>
-                    <Text style={styles.cardTitle}>{day1Article.title}</Text>
-                    <Text style={styles.cardText}>主题：{day1Article.theme}</Text>
-                    <Text style={styles.cardText}>句子数：{day1Article.sentences.length}</Text>
-                </View>
+                    <Text style={styles.cardTitle}>{article.title}</Text>
+                    <Text style={styles.cardText}>主题：{article.theme}</Text>
+                    <Text style={styles.cardText}>句子数：{article.sentences.length}</Text>
+                </Pressable>
 
                 <View style={styles.card}>
                     <Text style={styles.cardLabel}>学习记录</Text>
@@ -40,12 +44,6 @@ export default function HomeScreen() {
                     <Text style={styles.cardText}>已完成短文数</Text>
                 </View>
 
-                <Pressable
-                    style={styles.primaryButton}
-                    onPress={() => router.push('/article')}
-                >
-                    <Text style={styles.primaryButtonText}>先看今天整篇</Text>
-                </Pressable>
             </View>
         </SafeAreaView>
     );
@@ -101,18 +99,5 @@ const styles = StyleSheet.create({
         fontSize: 15,
         color: '#555555',
         lineHeight: 22,
-    },
-    primaryButton: {
-        marginTop: 'auto',
-        backgroundColor: '#111111',
-        borderRadius: 18,
-        alignItems: 'center',
-        justifyContent: 'center',
-        paddingVertical: 16,
-    },
-    primaryButtonText: {
-        color: '#ffffff',
-        fontSize: 16,
-        fontWeight: '600',
     },
 });

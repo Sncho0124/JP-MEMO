@@ -13,8 +13,11 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAudioPlayer, setAudioModeAsync } from 'expo-audio';
+import { useLocalSearchParams } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 
-import { day1Article } from '../src/data/day1Article';
+import { getArticleOrDefault } from '../src/content/articles';
+import { getWordReading } from '../src/utils/reading';
 import type { StudyStage } from '../src/types/study';
 import {
     clearStudySnapshot,
@@ -23,6 +26,7 @@ import {
     saveStudySnapshot,
 } from '../src/utils/storage';
 import { normalizeText } from '../src/utils/text';
+import { speakJapanese, stopSpeaking } from '../src/utils/tts';
 
 type Segment =
     | { type: 'text'; value: string }
@@ -72,7 +76,8 @@ function buildSegments(sentence: string, answers: string[]): Segment[] {
 }
 
 export default function StudyScreen() {
-    const article = day1Article;
+    const params = useLocalSearchParams<{ articleId?: string }>();
+    const article = getArticleOrDefault(params.articleId);
 
     const [sentenceIndex, setSentenceIndex] = useState(0);
     const [stage, setStage] = useState<StudyStage>('preview');
@@ -91,6 +96,8 @@ export default function StudyScreen() {
     const [wrongChoiceIndexes, setWrongChoiceIndexes] = useState<number[]>([]);
     const [wrongWriteIndexes, setWrongWriteIndexes] = useState<number[]>([]);
     const [showWriteHints, setShowWriteHints] = useState(false);
+    const [isSentenceSpeaking, setIsSentenceSpeaking] = useState(false);
+    const [selectedWord, setSelectedWord] = useState<string | null>(null);
 
     const correctPlayer = useAudioPlayer(require('../assets/sounds/correct.mp3'));
     const wrongPlayer = useAudioPlayer(require('../assets/sounds/wrong.mp3'));
@@ -165,6 +172,7 @@ export default function StudyScreen() {
         setWrongChoiceIndexes([]);
         setWrongWriteIndexes([]);
         setShowWriteHints(false);
+        setSelectedWord(null);
     }, [sentenceIndex, stage]);
 
     useEffect(() => {
@@ -181,6 +189,34 @@ export default function StudyScreen() {
 
         void initAudio();
     }, []);
+
+    useEffect(() => {
+        return () => {
+            void stopSpeaking();
+        };
+    }, []);
+
+    useEffect(() => {
+        void stopSpeaking();
+        setIsSentenceSpeaking(false);
+    }, [sentenceIndex, stage]);
+
+    const toggleSentenceSpeech = async () => {
+        if (!sentence) return;
+
+        if (isSentenceSpeaking) {
+            await stopSpeaking();
+            setIsSentenceSpeaking(false);
+            return;
+        }
+
+        setIsSentenceSpeaking(true);
+        await speakJapanese(sentence.jp, {
+            onDone: () => setIsSentenceSpeaking(false),
+            onStopped: () => setIsSentenceSpeaking(false),
+            onError: () => setIsSentenceSpeaking(false),
+        });
+    };
 
     const playCorrect = async () => {
         try {
@@ -485,7 +521,21 @@ export default function StudyScreen() {
                     {stage === 'preview' && (
                         <>
                             <View style={styles.bigCard}>
-                                <Text style={styles.sentenceText}>{sentence.jp}</Text>
+                                <View style={styles.sentenceRow}>
+                                    <Text style={styles.sentenceText}>{sentence.jp}</Text>
+                                    <View style={styles.sentenceAudioActions}>
+                                        <Pressable
+                                            style={styles.iconButton}
+                                            onPress={() => void toggleSentenceSpeech()}
+                                        >
+                                            <Ionicons
+                                                name={isSentenceSpeaking ? 'pause' : 'volume-medium'}
+                                                size={18}
+                                                color="#333333"
+                                            />
+                                        </Pressable>
+                                    </View>
+                                </View>
                                 {showTranslation && (
                                     <Text style={styles.translationText}>{sentence.cn}</Text>
                                 )}
@@ -493,11 +543,26 @@ export default function StudyScreen() {
 
                             <View style={styles.focusWordsWrap}>
                                 {sentence.focusWords.map((word) => (
-                                    <View key={word} style={styles.wordChip}>
+                                    <Pressable
+                                        key={word}
+                                        style={styles.wordChip}
+                                        onPress={() => {
+                                            setSelectedWord(word);
+                                            void speakJapanese(word);
+                                        }}
+                                    >
                                         <Text style={styles.wordChipText}>{word}</Text>
-                                    </View>
+                                    </Pressable>
                                 ))}
                             </View>
+                            {selectedWord && (
+                                <View style={styles.readingCard}>
+                                    <Text style={styles.readingWord}>{selectedWord}</Text>
+                                    <Text style={styles.readingText}>
+                                        {getWordReading(selectedWord) ?? '读音待补充'}
+                                    </Text>
+                                </View>
+                            )}
 
                             <View style={styles.card}>
                                 <Text style={styles.sectionTitle}>先理解这句</Text>
@@ -763,6 +828,17 @@ const styles = StyleSheet.create({
         lineHeight: 44,
         color: '#111111',
         fontWeight: '500',
+        flex: 1,
+    },
+    sentenceRow: {
+        flexDirection: 'row',
+        alignItems: 'flex-end',
+        gap: 10,
+    },
+    sentenceAudioActions: {
+        flexDirection: 'row',
+        gap: 8,
+        marginBottom: 4,
     },
     translationText: {
         marginTop: 14,
@@ -787,6 +863,35 @@ const styles = StyleSheet.create({
     wordChipText: {
         fontSize: 14,
         color: '#333333',
+    },
+    readingCard: {
+        borderWidth: 1,
+        borderColor: '#ececec',
+        borderRadius: 14,
+        paddingHorizontal: 12,
+        paddingVertical: 10,
+        backgroundColor: '#fafafa',
+        marginBottom: 16,
+    },
+    readingWord: {
+        fontSize: 14,
+        color: '#333333',
+        marginBottom: 4,
+    },
+    readingText: {
+        fontSize: 17,
+        color: '#111111',
+        fontWeight: '600',
+    },
+    iconButton: {
+        borderWidth: 1.2,
+        borderColor: '#d7d7d7',
+        borderRadius: 999,
+        width: 36,
+        height: 36,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: '#ffffff',
     },
     card: {
         borderWidth: 1,

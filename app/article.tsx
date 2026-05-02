@@ -1,12 +1,40 @@
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 
-import { day1Article } from '../src/data/day1Article';
+import { getArticleOrDefault } from '../src/content/articles';
+import { getWordReading } from '../src/utils/reading';
+import { speakJapanese, stopSpeaking } from '../src/utils/tts';
 
 export default function ArticleScreen() {
     const router = useRouter();
-    const article = day1Article;
+    const params = useLocalSearchParams<{ articleId?: string }>();
+    const article = getArticleOrDefault(params.articleId);
+    const [isArticleSpeaking, setIsArticleSpeaking] = useState(false);
+    const [selectedWord, setSelectedWord] = useState<string | null>(null);
+
+    useEffect(() => {
+        return () => {
+            void stopSpeaking();
+        };
+    }, []);
+
+    const toggleArticleSpeech = async () => {
+        if (isArticleSpeaking) {
+            await stopSpeaking();
+            setIsArticleSpeaking(false);
+            return;
+        }
+
+        setIsArticleSpeaking(true);
+        await speakJapanese(article.articleText, {
+            onDone: () => setIsArticleSpeaking(false),
+            onStopped: () => setIsArticleSpeaking(false),
+            onError: () => setIsArticleSpeaking(false),
+        });
+    };
 
     const renderHighlightedText = (text: string, words: string[]) => {
         if (!words.length) {
@@ -48,23 +76,50 @@ export default function ArticleScreen() {
                     <View style={styles.card}>
                         <Text style={styles.cardLabel}>今日短文</Text>
                         {renderHighlightedText(article.articleText, article.highlightedWords)}
+                        <View style={styles.audioRow}>
+                            <Pressable
+                                style={styles.iconButton}
+                                onPress={() => void toggleArticleSpeech()}
+                            >
+                                <Ionicons
+                                    name={isArticleSpeaking ? 'pause' : 'volume-medium'}
+                                    size={18}
+                                    color="#333333"
+                                />
+                            </Pressable>
+                        </View>
                     </View>
 
                     <View style={styles.card}>
                         <Text style={styles.cardLabel}>重点词</Text>
                         <View style={styles.wordsWrap}>
                             {article.highlightedWords.map((word) => (
-                                <View key={word} style={styles.wordChip}>
+                                <Pressable
+                                    key={word}
+                                    style={styles.wordChip}
+                                    onPress={() => {
+                                        setSelectedWord(word);
+                                        void speakJapanese(word);
+                                    }}
+                                >
                                     <Text style={styles.wordChipText}>{word}</Text>
-                                </View>
+                                </Pressable>
                             ))}
                         </View>
+                        {selectedWord && (
+                            <View style={styles.readingCard}>
+                                <Text style={styles.readingWord}>{selectedWord}</Text>
+                                <Text style={styles.readingText}>
+                                    {getWordReading(selectedWord) ?? '读音待补充'}
+                                </Text>
+                            </View>
+                        )}
                     </View>
                 </ScrollView>
 
                 <Pressable
                     style={styles.primaryButton}
-                    onPress={() => router.push('/study')}
+                    onPress={() => router.push(`/study?articleId=${article.id}`)}
                 >
                     <Text style={styles.primaryButtonText}>开始逐句学习</Text>
                 </Pressable>
@@ -128,6 +183,12 @@ const styles = StyleSheet.create({
         flexWrap: 'wrap',
         gap: 10,
     },
+    audioRow: {
+        flexDirection: 'row',
+        gap: 10,
+        marginTop: 14,
+        justifyContent: 'flex-end',
+    },
     wordChip: {
         borderWidth: 1,
         borderColor: '#f0d5d2',
@@ -140,6 +201,35 @@ const styles = StyleSheet.create({
         fontSize: 14,
         color: '#b42318',
         fontWeight: '600',
+    },
+    readingCard: {
+        marginTop: 12,
+        borderWidth: 1,
+        borderColor: '#ececec',
+        borderRadius: 14,
+        paddingHorizontal: 12,
+        paddingVertical: 10,
+        backgroundColor: '#fafafa',
+    },
+    readingWord: {
+        fontSize: 14,
+        color: '#333333',
+        marginBottom: 4,
+    },
+    readingText: {
+        fontSize: 17,
+        color: '#111111',
+        fontWeight: '600',
+    },
+    iconButton: {
+        borderWidth: 1.2,
+        borderColor: '#d7d7d7',
+        borderRadius: 999,
+        width: 36,
+        height: 36,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: '#ffffff',
     },
     primaryButton: {
         backgroundColor: '#111111',

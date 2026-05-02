@@ -1,0 +1,123 @@
+{
+  "vocab_count": 3500,
+  "readings_paragraph_count": 55,
+  "reading_lesson_count": 20,
+  "top_pos": [
+    [
+      "名词",
+      2855
+    ],
+    [
+      "动词",
+      286
+    ],
+    [
+      "形容词",
+      111
+    ],
+    [
+      "副词/连接/功能词",
+      100
+    ],
+    [
+      "代词/名词",
+      99
+    ],
+    [
+      "副词",
+      49
+    ]
+  ],
+  "top_topics": [
+    [
+      "扩展常用词",
+      648
+    ],
+    [
+      "抽象高频",
+      607
+    ],
+    [
+      "补充二",
+      361
+    ],
+    [
+      "动词",
+      286
+    ],
+    [
+      "外来语高频",
+      155
+    ],
+    [
+      "形容词",
+      111
+    ],
+    [
+      "语法高频",
+      100
+    ],
+    [
+      "基础",
+      99
+    ],
+    [
+      "居家日常",
+      98
+    ],
+    [
+      "工作商务",
+      97
+    ],
+    [
+      "时间数字",
+      95
+    ],
+    [
+      "饮食",
+      95
+    ],
+    [
+      "人物家庭",
+      94
+    ],
+    [
+      "身体健康",
+      92
+    ],
+    [
+      "学校教育",
+      79
+    ],
+    [
+      "交通旅行",
+      79
+    ],
+    [
+      "地点方向",
+      78
+    ],
+    [
+      "自然天气",
+      64
+    ],
+    [
+      "购物服务",
+      56
+    ],
+    [
+      "动物植物",
+      49
+    ]
+  ],
+  "source": {
+    "xlsx": "docs/japanese_3500_vocab_bundle/japanese_vocab_3500_pure_words.xlsx",
+    "docx": "docs/japanese_3500_vocab_bundle/japanese_readings_companion.docx"
+  },
+  "outputs": {
+    "vocab": "data/content_prep/vocab_3500.json",
+    "readings": "data/content_prep/readings_companion.txt",
+    "reading_lessons": "data/content_prep/readings_lessons.json",
+    "summary": "data/content_prep/material_summary.json"
+  }
+}
